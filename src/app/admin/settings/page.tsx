@@ -23,6 +23,36 @@ export default function AdminSettingsPage() {
   const [confirmCleanup, setConfirmCleanup] = useState<null | 'steps' | 'sweet' | 'all'>(null);
   const [cleaning, setCleaning] = useState(false);
   const [resultPopup, setResultPopup] = useState<{type:'success'|'error', title:string, message:string}|null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport() {
+    if (!user) return;
+    setExporting(true);
+    try {
+      const res = await fetch('/api/admin/export', { headers: { 'x-user-id': String(user.User_ID) } });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setResultPopup({ type: 'error', title: 'ส่งออกไม่สำเร็จ', message: (data as { error?: string })?.error || `HTTP ${res.status}` });
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const cd = res.headers.get('content-disposition') || '';
+      const m = /filename="?([^";]+)"?/.exec(cd);
+      a.download = m ? m[1] : 'lpwellbeing_raw_export.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setResultPopup({ type: 'success', title: 'ส่งออกสำเร็จ', message: 'ดาวน์โหลดไฟล์ Excel แล้ว' });
+    } catch (e) {
+      setResultPopup({ type: 'error', title: 'ส่งออกไม่สำเร็จ', message: String(e) });
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function loadWindow() {
     setLoading(true);
@@ -131,6 +161,16 @@ export default function AdminSettingsPage() {
 
       <ConfirmPopup open={confirmSave} title="ยืนยันการเปลี่ยนห้วงเวลา" message={`คุณกำลังจะเปลี่ยนห้วงเวลาบันทึกเป็น ${toThaiDateShort(startDate)} ถึง ${toThaiDateShort(endDate)} — ข้อมูลนอกห้วงใหม่จะไม่รับเข้าสู่ระบบ แน่ใจหรือไม่?`} variant="warning" loading={saving} onConfirm={handleSave} onClose={()=> setConfirmSave(false)} />
       <ConfirmPopup open={!!confirmCleanup} title="ยืนยันการลบข้อมูลนอกห้วง" message={`คุณกำลังจะลบข้อมูล ${confirmCleanup==='steps'?'ก้าวเดิน':confirmCleanup==='sweet'?'งดหวาน':'ก้าวเดิน+งดหวาน'} ที่อยู่นอกห้วง ${toThaiDateShort(startDate)} – ${toThaiDateShort(endDate)} ออกจากฐานข้อมูลถาวร — ลบแล้วต้องกรอกใหม่ แน่ใจหรือไม่?`} variant="danger" loading={cleaning} onConfirm={()=> confirmCleanup && handleCleanup(confirmCleanup)} onClose={()=> setConfirmCleanup(null)} />
+      <GlassCard className="p-6">
+        <h3 className="font-bold text-gray-900 dark:text-white flex items-center gap-2"><span className="material-symbols-outlined text-emerald-600">table_view</span>ส่งออกข้อมูลดิบทั้งหมด (Excel)</h3>
+        <p className="text-xs text-gray-500 mt-1">สร้างไฟล์ .xlsx ณ ขณะนี้ รวมข้อมูลผู้ใช้, ก้าวเดิน, งดน้ำหวาน, น้ำหนักตั้งต้น/หลังโครงการ, กิจกรรม และสรุปรายบุคคล — เฉพาะ Admin</p>
+        <div className="mt-4">
+          <button onClick={handleExport} disabled={exporting} className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm disabled:opacity-50 flex items-center gap-2">
+            {exporting ? <><span className="loading loading-spinner loading-xs"></span> กำลังสร้างไฟล์...</> : <><span className="material-symbols-outlined text-lg">download</span> ดาวน์โหลดไฟล์ Excel</>}
+          </button>
+        </div>
+      </GlassCard>
+
       {resultPopup && <ResultPopup open={!!resultPopup} type={resultPopup.type} title={resultPopup.title} message={resultPopup.message} onClose={()=> setResultPopup(null)} />}
     </div>
   );

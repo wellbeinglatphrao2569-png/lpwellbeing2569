@@ -90,6 +90,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         { href: '/admin/verify-steps', label: 'ตรวจสอบนับก้าว', icon: 'verified_user' },
         { href: '/admin/verify-history', label: 'ประวัติตรวจสอบนับก้าว', icon: 'history' },
         { href: '/admin/report', label: 'รายงานผล', icon: 'description' },
+        { href: '/admin/export', label: 'ส่งออกข้อมูลดิบทั้งหมด', icon: 'table_view' },
         { href: '/admin/settings', label: 'ตั้งค่าห้วงเวลาบันทึกข้อมูล', icon: 'date_range' },
       ]
     : [];

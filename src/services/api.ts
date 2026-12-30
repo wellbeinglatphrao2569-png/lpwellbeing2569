@@ -524,6 +524,12 @@ async function postToSupabase(action: string, data?: Record<string, unknown>): P
         const { data: u2 } = await sb.from('users').select('personnel_id').eq('user_id', targetUserId).maybeSingle();
         targetPid = (u2 as {personnel_id:string}|null)?.personnel_id || null;
       }
+      // ปลด FK ที่อ้างอิงผู้ใช้ในฐานะผู้อนุมัติ/ผู้บันทึกก่อน (auditor_id, logged_by ไม่มี ON DELETE → 23503)
+      const refIds = [targetUserId, targetPid].filter((v): v is string => !!v);
+      for (const refId of refIds) {
+        try { await sb.from('steps_log').update({ auditor_id: null }).eq('auditor_id', refId); } catch {}
+        try { await sb.from('sweet_free').update({ logged_by: null }).eq('logged_by', refId); } catch {}
+      }
       // ลบจากตารางหลัก — FK ON DELETE CASCADE จะลบ steps_log, sweet_free, baseline, weight_after, google_fit_links อัตโนมัติ
       let deleted = 0;
       if (targetPid) {
